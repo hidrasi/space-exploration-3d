@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nusantara Bintang — Penjelajah Antariksa</title>
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:#02040a; font-family:"Segoe UI",system-ui,sans-serif; color:#dceeff; }
+  #game { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #vignette { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,10,.55) 100%); }
+  .panel { background:rgba(6,18,36,.78); border:1px solid rgba(96,190,255,.45); border-radius:10px; box-shadow:0 0 18px rgba(30,120,255,.25), inset 0 0 24px rgba(20,80,180,.15); backdrop-filter:blur(3px); }
+  #hud { position:fixed; inset:0; pointer-events:none; display:none; }
+  #resbar { position:absolute; top:14px; left:14px; padding:10px 14px; min-width:238px; }
+  #resbar h2 { margin:0 0 6px; font-size:13px; letter-spacing:2px; color:#8fd3ff; }
+  .res { display:flex; align-items:center; gap:8px; margin:4px 0; font-size:13px; }
+  .res .lab { width:86px; color:#a9cdea; }
+  .res .bar { flex:1; height:9px; background:rgba(255,255,255,.12); border-radius:5px; overflow:hidden; }
+  .res .fill { height:100%; border-radius:5px; transition:width .2s; }
+  .res .num { width:64px; text-align:right; font-variant-numeric:tabular-nums; }
+  #kredit { font-size:17px; font-weight:700; color:#ffd76a; margin-top:6px; }
+  #kargo { font-size:12px; color:#a9cdea; margin-top:2px; }
+  #mission { position:absolute; top:14px; right:14px; padding:10px 14px; width:272px; }
+  #mission h2 { margin:0 0 4px; font-size:13px; letter-spacing:2px; color:#ffd76a; }
+  #mission .mtitle { font-size:15px; font-weight:700; }
+  #mission .mdesc { font-size:13px; color:#c4def5; margin-top:2px; line-height:1.35; }
+  #mission .mprog { font-size:13px; color:#8fffc9; margin-top:4px; font-weight:600; }
+  #radarwrap { position:absolute; right:14px; top:196px; padding:8px; text-align:center; }
+  #radarwrap .cap { font-size:11px; letter-spacing:2px; color:#8fd3ff; margin-top:4px; }
+  #log { position:absolute; left:14px; bottom:14px; padding:10px 14px; width:340px; max-height:172px; overflow:hidden; }
+  #log h2 { margin:0 0 5px; font-size:13px; letter-spacing:2px; color:#8fffc9; }
+  #loglines { font-size:12.5px; line-height:1.45; color:#cfe8ff; }
+  #loglines .disc { color:#ffe9a8; }
+  #center { position:absolute; left:50%; bottom:92px; transform:translateX(-50%); text-align:center; }
+  #target { font-size:16px; font-weight:700; text-shadow:0 0 8px #000,0 2px 4px #000; }
+  #prompt { font-size:14px; color:#ffe9a8; text-shadow:0 0 8px #000,0 2px 4px #000; margin-top:3px; }
+  #speed { position:absolute; right:18px; bottom:16px; text-align:right; text-shadow:0 0 8px #000; }
+  #speed .v { font-size:30px; font-weight:800; color:#fff; }
+  #speed .u { font-size:12px; color:#8fd3ff; letter-spacing:2px; }
+  #cross { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:26px; height:26px; border:2px solid rgba(160,225,255,.75); border-radius:50%; box-shadow:0 0 10px rgba(80,180,255,.6); }
+  #cross::after { content:""; position:absolute; left:50%; top:50%; width:4px; height:4px; margin:-2px; background:#cfeeff; border-radius:50%; }
+  #banner { position:absolute; left:50%; top:19%; transform:translateX(-50%); text-align:center; opacity:0; transition:opacity .5s; pointer-events:none; }
+  #banner .big { font-size:40px; font-weight:800; letter-spacing:3px; color:#fff; text-shadow:0 0 22px rgba(90,190,255,.9),0 3px 6px #000; }
+  #banner .small { font-size:16px; color:#ffe9a8; text-shadow:0 2px 5px #000; margin-top:4px; }
+  .screen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; z-index:5; }
+  #title { background:linear-gradient(180deg, rgba(2,6,20,.25), rgba(2,6,20,.72) 78%); }
+  #title h1 { font-size:64px; margin:0; letter-spacing:6px; font-weight:900; color:#fff; text-shadow:0 0 34px rgba(90,190,255,.95),0 4px 10px #000; }
+  #title .sub { font-size:20px; letter-spacing:8px; color:#ffd76a; margin:6px 0 18px; text-shadow:0 2px 6px #000; }
+  .story { max-width:640px; font-size:15.5px; line-height:1.55; color:#d8ecff; text-shadow:0 2px 6px #000; }
+  .btn { pointer-events:auto; cursor:pointer; margin-top:22px; padding:13px 42px; font-size:19px; font-weight:800; letter-spacing:2px; color:#04101f; background:linear-gradient(180deg,#ffe9a8,#ffb84d); border:none; border-radius:10px; box-shadow:0 0 24px rgba(255,180,60,.55); }
+  .btn:hover { filter:brightness(1.1); }
+  .keys { margin-top:20px; font-size:13.5px; color:#a9cdea; line-height:1.7; text-shadow:0 2px 5px #000; }
+  .keys b { color:#fff; background:rgba(30,70,120,.8); border:1px solid rgba(140,210,255,.6); border-radius:5px; padding:1px 7px; }
+  #dock { display:none; background:rgba(2,8,20,.55); }
+  #dock .box { width:860px; max-width:94vw; padding:20px 26px; text-align:left; }
+  #dock h1 { margin:0 0 2px; font-size:27px; letter-spacing:2px; color:#fff; }
+  #dock .where { color:#8fd3ff; font-size:14px; margin-bottom:12px; }
+  #dock table { width:100%; border-collapse:collapse; font-size:14.5px; }
+  #dock td, #dock th { padding:5px 8px; border-bottom:1px solid rgba(120,190,255,.18); }
+  #dock th { color:#8fd3ff; text-align:left; font-size:12.5px; letter-spacing:1px; }
+  #dock .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .tbtn { pointer-events:auto; cursor:pointer; padding:3px 12px; margin-left:6px; font-size:13px; font-weight:700; color:#04101f; background:#8fd3ff; border:none; border-radius:6px; }
+  .tbtn.sell { background:#ffd76a; } .tbtn:disabled { opacity:.35; cursor:default; }
+  #dock .cols { display:flex; gap:26px; } #dock .col { flex:1; }
+  #dock h3 { margin:14px 0 6px; font-size:14px; letter-spacing:2px; color:#ffd76a; }
+  .upg { display:flex; justify-content:space-between; align-items:center; font-size:14px; padding:4px 0; border-bottom:1px solid rgba(120,190,255,.14); }
+  .pips { color:#8fffc9; letter-spacing:3px; }
+  #end { display:none; background:radial-gradient(ellipse at center, rgba(4,12,30,.35), rgba(2,4,12,.88)); }
+  #end h1 { font-size:52px; margin:0; letter-spacing:4px; color:#fff; text-shadow:0 0 30px rgba(90,190,255,.9); }
+  #end .stats { margin-top:16px; font-size:17px; line-height:1.7; color:#d8ecff; }
+  #disc { display:none; background:rgba(2,8,20,.6); }
+  #disc .box { width:680px; max-width:94vw; max-height:82vh; overflow:auto; padding:20px 26px; text-align:left; }
+  #disc h1 { margin:0 0 10px; font-size:24px; letter-spacing:2px; }
+  #disc .entry { padding:7px 0; border-bottom:1px solid rgba(120,190,255,.16); font-size:14.5px; }
+  #disc .entry b { color:#ffe9a8; } #disc .entry span { color:#a9cdea; }
+  #status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Nusantara Bintang: game penjelajahan antariksa 3D"></canvas>
+<div id="vignette"></div>
+<div id="hud">
+  <div id="resbar" class="panel">
+    <h2>KAPAL PENJELAJAH</h2>
+    <div class="res"><span class="lab">Bahan Bakar</span><div class="bar"><div class="fill" id="f-fuel" style="background:#ffb84d"></div></div><span class="num" id="n-fuel"></span></div>
+    <div class="res"><span class="lab">Oksigen</span><div class="bar"><div class="fill" id="f-oxy" style="background:#6ee7ff"></div></div><span class="num" id="n-oxy"></span></div>
+    <div class="res"><span class="lab">Perisai</span><div class="bar"><div class="fill" id="f-shield" style="background:#7db4ff"></div></div><span class="num" id="n-shield"></span></div>
+    <div class="res"><span class="lab">Lambung</span><div class="bar"><div class="fill" id="f-hull" style="background:#8fffc9"></div></div><span class="num" id="n-hull"></span></div>
+    <div id="kredit">⬢ 0 kredit</div>
+    <div id="kargo">Kargo 0/20</div>
+  </div>
+  <div id="mission" class="panel">
+    <h2>MISI AKTIF</h2>
+    <div class="mtitle" id="mtitle"></div>
+    <div class="mdesc" id="mdesc"></div>
+    <div class="mprog" id="mprog"></div>
+  </div>
+  <div id="radarwrap" class="panel"><canvas id="radar" width="150" height="150"></canvas><div class="cap" id="sysname">SISTEM ARUNIKA</div></div>
+  <div id="log" class="panel"><h2>LOG PENEMUAN</h2><div id="loglines"></div></div>
+  <div id="cross"></div>
+  <div id="center"><div id="target"></div><div id="prompt"></div></div>
+  <div id="speed"><div class="v" id="speedv">0</div><div class="u">KM/DETIK</div></div>
+  <div id="banner"><div class="big" id="bannerbig"></div><div class="small" id="bannersmall"></div></div>
+</div>
+
+<div id="title" class="screen">
+  <h1>NUSANTARA BINTANG</h1>
+  <div class="sub">PENJELAJAH ANTARIKSA</div>
+  <div class="story">Tiga sistem bintang menanti di seberang gerbang warp: dua belas planet, reruntuhan kuno, ladang asteroid, dan bajak laut yang mengintai. Pindai planet, tambang mineral, berdagang antarstasiun, dan selesaikan 8 misi untuk menjadi Penjelajah Legendaris.</div>
+  <button class="btn" id="startbtn">MULAI PENJELAJAHAN</button>
+  <div class="keys">
+    <b>W A S D</b> dorong &nbsp; <b>Mouse</b> kemudi &nbsp; <b>Shift</b> turbo &nbsp; <b>Spasi</b> rem<br>
+    <b>F</b> pindai &nbsp; <b>E</b> tambang (tahan) &nbsp; <b>G</b> berlabuh &nbsp; <b>Klik / J</b> laser &nbsp; <b>L</b> log penemuan &nbsp; <b>P</b> jeda
+  </div>
+</div>
+
+<div id="dock" class="screen"><div class="box panel">
+  <h1 id="dockname">STASIUN ARUNIKA</h1>
+  <div class="where" id="dockwhere"></div>
+  <div class="cols">
+    <div class="col"><h3>PASAR — JUAL BELI</h3><table id="tradetable"></table></div>
+    <div class="col"><h3>LAYANAN &amp; PENINGKATAN</h3><div id="services"></div><div id="upgrades"></div></div>
+  </div>
+  <button class="btn" id="undockbtn">LEPAS LANDAS (G)</button>
+</div></div>
+
+<div id="disc" class="screen"><div class="box panel">
+  <h1>LOG PENEMUAN</h1><div id="disclist"></div>
+  <button class="btn" id="discbtn">TUTUP (L)</button>
+</div></div>
+
+<div id="end" class="screen">
+  <h1 id="endtitle">PENJELAJAHAN SELESAI</h1>
+  <div class="stats" id="endstats"></div>
+  <button class="btn" id="againbtn">MAIN LAGI</button>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
